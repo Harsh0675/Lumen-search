@@ -2,7 +2,7 @@
 
 A small AI search engine. Ask a question and get matching sources from Wikipedia and Hacker News, with a cited AI answer.
 
-**Live site:** https://lumen-ai-search.vercel.app
+**Live site:** https://lumen-search-delta.vercel.app
 
 > The AI answer is currently unavailable on the live site. Search results work.
 
