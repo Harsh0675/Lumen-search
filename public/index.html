@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen — AI search</title>
+<style>
+  :root { color-scheme: light dark; --bg:#faf8f3; --fg:#1b1a17; --mut:#6d695f; --line:#ddd8cc; --acc:#b4530a; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#131210; --fg:#ece9e1; --mut:#9c978a; --line:#33302a; --acc:#f0a04b; --card:#1c1a17; } }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, sans-serif; }
+  main { max-width:44rem; margin:0 auto; padding:12vh 1rem 4rem; }
+  h1 { font:600 3rem/1 Georgia, serif; margin:0; }
+  h1 span { color:var(--acc); }
+  p.sub, .meta { color:var(--mut); }
+  form { display:flex; gap:.5rem; margin:1.5rem 0; }
+  input { flex:1; min-width:0; padding:.8rem 1rem; font:inherit; color:inherit; background:var(--card); border:1px solid var(--line); border-radius:.5rem; }
+  button { padding:0 1.2rem; font:inherit; font-weight:600; border:0; border-radius:.5rem; background:var(--acc); color:var(--bg); cursor:pointer; }
+  button:disabled { opacity:.5; }
+  input:focus-visible, button:focus-visible { outline:2px solid var(--acc); outline-offset:2px; }
+  #answer { white-space:pre-wrap; border-left:3px solid var(--acc); padding-left:1rem; }
+  #answer:empty { display:none; }
+  ol { padding-left:1.4rem; }
+  li { margin-bottom:1.2rem; }
+  a { color:var(--acc); }
+  li p { margin:.2rem 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Lumen<span>.</span></h1>
+  <p class="sub">Ask a question. Get a cited answer from Wikipedia and Hacker News.</p>
+  <form id="form" role="search">
+    <input id="q" name="q" maxlength="200" required autofocus aria-label="Question" placeholder="How do black holes evaporate?">
+    <button id="go">Search</button>
+  </form>
+  <div id="status" class="meta" role="status"></div>
+  <div id="answer"></div>
+  <ol id="results"></ol>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+
+async function search(q) {
+  $("go").disabled = true;
+  $("status").textContent = "Searching…";
+  $("answer").textContent = "";
+  $("results").replaceChildren();
+  try {
+    const r = await fetch("/api/search?q=" + encodeURIComponent(q));
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error);
+    $("answer").textContent = data.answer || "";
+    $("status").textContent = data.note || (data.results.length ? "" : "No results.");
+    for (const item of data.results) {
+      const li = document.createElement("li");
+      const a = Object.assign(el("a", item.title), { href: item.url, target: "_blank", rel: "noopener noreferrer" });
+      const meta = el("span", " · " + item.source);
+      meta.className = "meta";
+      li.append(a, meta, el("p", item.snippet));
+      $("results").append(li);
+    }
+  } catch (e) {
+    $("status").textContent = e.message || "Search failed.";
+  } finally {
+    $("go").disabled = false;
+  }
+}
+
+$("form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (!q) return;
+  history.replaceState(null, "", "?q=" + encodeURIComponent(q));
+  search(q);
+});
+
+const initial = new URLSearchParams(location.search).get("q");
+if (initial) { $("q").value = initial; search(initial); }
+</script>
+</body>
+</html>
